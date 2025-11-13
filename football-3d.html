@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Présentation 3D du Football</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 350px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #4CAF50;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            color: #2196F3;
+        }
+
+        p, li {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        ul {
+            margin-left: 20px;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 30px;
+            border-radius: 30px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 0 5px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            z-index: 200;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <div class="spinner"></div>
+        <div>Chargement de la présentation 3D...</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="info-panel">
+        <h1>⚽ Football 3D</h1>
+        <p><strong>Présentation interactive du football</strong></p>
+
+        <h2>🎮 Contrôles</h2>
+        <ul>
+            <li>Clic gauche + glisser: Rotation</li>
+            <li>Molette: Zoom</li>
+            <li>Clic droit + glisser: Déplacement</li>
+        </ul>
+
+        <h2>⚡ Faits intéressants</h2>
+        <ul>
+            <li>Plus de 4 milliards de fans</li>
+            <li>211 pays membres de la FIFA</li>
+            <li>Coupe du monde créée en 1930</li>
+            <li>Le ballon classique a 32 panneaux</li>
+        </ul>
+    </div>
+
+    <div id="controls">
+        <button onclick="animateBall()">⚽ Animer le ballon</button>
+        <button onclick="showStadium()">🏟️ Stade</button>
+        <button onclick="resetCamera()">🎥 Réinitialiser</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer, ball, stadium, particles;
+        let animationId;
+        let isAnimating = false;
+
+        function init() {
+            // Scène
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x1e3c72, 10, 50);
+
+            // Caméra
+            camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 3, 8);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Lumières
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+
+            const pointLight = new THREE.PointLight(0x4CAF50, 1, 100);
+            pointLight.position.set(-5, 5, 5);
+            scene.add(pointLight);
+
+            // Ballon de football
+            createFootball();
+
+            // Terrain
+            createField();
+
+            // Particules
+            createParticles();
+
+            // Stade (caché par défaut)
+            createStadium();
+
+            // Contrôles de la souris
+            setupMouseControls();
+
+            // Responsive
+            window.addEventListener('resize', onWindowResize, false);
+
+            // Cacher le loading
+            document.getElementById('loading').style.display = 'none';
+
+            // Animation
+            animate();
+        }
+
+        function createFootball() {
+            // Géométrie du ballon
+            const geometry = new THREE.IcosahedronGeometry(1.5, 1);
+
+            // Matériau avec texture de ballon
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                metalness: 0.3,
+                roughness: 0.4,
+                flatShading: true
+            });
+
+            ball = new THREE.Mesh(geometry, material);
+            ball.castShadow = true;
+            ball.receiveShadow = true;
+            ball.position.y = 1.5;
+
+            // Ajouter des pentagones noirs
+            const pentagonGeometry = new THREE.CircleGeometry(0.3, 5);
+            const pentagonMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+            const positions = [
+                [0, 1.5, 0],
+                [0.8, 0.8, 0.8],
+                [-0.8, 0.8, 0.8],
+                [0.8, 0.8, -0.8],
+                [-0.8, 0.8, -0.8]
+            ];
+
+            positions.forEach(pos => {
+                const pentagon = new THREE.Mesh(pentagonGeometry, pentagonMaterial);
+                pentagon.position.set(pos[0], pos[1], pos[2]);
+                pentagon.lookAt(ball.position);
+                ball.add(pentagon);
+            });
+
+            scene.add(ball);
+        }
+
+        function createField() {
+            // Terrain de football
+            const fieldGeometry = new THREE.PlaneGeometry(20, 30);
+            const fieldMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2d5016,
+                roughness: 0.8
+            });
+            const field = new THREE.Mesh(fieldGeometry, fieldMaterial);
+            field.rotation.x = -Math.PI / 2;
+            field.receiveShadow = true;
+            scene.add(field);
+
+            // Lignes blanches
+            const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+            // Ligne centrale
+            const centerLine = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.1, 30),
+                lineMaterial
+            );
+            centerLine.rotation.x = -Math.PI / 2;
+            centerLine.position.y = 0.01;
+            scene.add(centerLine);
+
+            // Cercle central
+            const circleGeometry = new THREE.RingGeometry(2.9, 3, 32);
+            const circle = new THREE.Mesh(circleGeometry, lineMaterial);
+            circle.rotation.x = -Math.PI / 2;
+            circle.position.y = 0.01;
+            scene.add(circle);
+
+            // Buts
+            createGoal(-13);
+            createGoal(13);
+        }
+
+        function createGoal(zPosition) {
+            const goalMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const postGeometry = new THREE.CylinderGeometry(0.1, 0.1, 2.5);
+
+            // Poteaux
+            const leftPost = new THREE.Mesh(postGeometry, goalMaterial);
+            leftPost.position.set(-3.5, 1.25, zPosition);
+            scene.add(leftPost);
+
+            const rightPost = new THREE.Mesh(postGeometry, goalMaterial);
+            rightPost.position.set(3.5, 1.25, zPosition);
+            scene.add(rightPost);
+
+            // Barre transversale
+            const crossbar = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.1, 0.1, 7),
+                goalMaterial
+            );
+            crossbar.rotation.z = Math.PI / 2;
+            crossbar.position.set(0, 2.5, zPosition);
+            scene.add(crossbar);
+
+            // Filet (simplifié)
+            const netGeometry = new THREE.PlaneGeometry(7, 2.5);
+            const netMaterial = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            const net = new THREE.Mesh(netGeometry, netMaterial);
+            net.position.set(0, 1.25, zPosition);
+            scene.add(net);
+        }
+
+        function createParticles() {
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 1000;
+            const posArray = new Float32Array(particlesCount * 3);
+
+            for (let i = 0; i < particlesCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 50;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.05,
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            particles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particles);
+        }
+
+        function createStadium() {
+            stadium = new THREE.Group();
+            stadium.visible = false;
+
+            // Gradins simplifiés
+            for (let i = 0; i < 4; i++) {
+                const standGeometry = new THREE.BoxGeometry(25, 5, 2);
+                const standMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x808080,
+                    roughness: 0.7
+                });
+                const stand = new THREE.Mesh(standGeometry, standMaterial);
+
+                const angle = (Math.PI / 2) * i;
+                const radius = 18;
+                stand.position.set(
+                    Math.sin(angle) * radius,
+                    2.5,
+                    Math.cos(angle) * radius
+                );
+                stand.rotation.y = -angle;
+                stadium.add(stand);
+            }
+
+            scene.add(stadium);
+        }
+
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+
+        function setupMouseControls() {
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            renderer.domElement.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    const deltaMove = {
+                        x: e.clientX - previousMousePosition.x,
+                        y: e.clientY - previousMousePosition.y
+                    };
+
+                    if (e.buttons === 1) { // Left click
+                        ball.rotation.y += deltaMove.x * 0.01;
+                        ball.rotation.x += deltaMove.y * 0.01;
+                    } else if (e.buttons === 2) { // Right click
+                        camera.position.x -= deltaMove.x * 0.01;
+                        camera.position.y += deltaMove.y * 0.01;
+                    }
+
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            renderer.domElement.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            renderer.domElement.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camera.position.z += e.deltaY * 0.01;
+                camera.position.z = Math.max(3, Math.min(camera.position.z, 20));
+            });
+
+            renderer.domElement.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+            });
+        }
+
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+
+            // Rotation du ballon
+            if (!isDragging) {
+                ball.rotation.y += 0.005;
+            }
+
+            // Animation des particules
+            particles.rotation.y += 0.0005;
+
+            renderer.render(scene, camera);
+        }
+
+        function animateBall() {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const startY = ball.position.y;
+            const jumpHeight = 4;
+            const duration = 2000;
+            const startTime = Date.now();
+
+            function jump() {
+                const elapsed = Date.now() - startTime;
+                const progress = elapsed / duration;
+
+                if (progress < 1) {
+                    // Trajectoire parabolique
+                    const jumpProgress = Math.sin(progress * Math.PI);
+                    ball.position.y = startY + jumpProgress * jumpHeight;
+                    ball.rotation.x += 0.1;
+                    ball.rotation.z += 0.05;
+                    requestAnimationFrame(jump);
+                } else {
+                    ball.position.y = startY;
+                    isAnimating = false;
+                }
+            }
+
+            jump();
+        }
+
+        function showStadium() {
+            stadium.visible = !stadium.visible;
+        }
+
+        function resetCamera() {
+            camera.position.set(0, 3, 8);
+            camera.lookAt(0, 0, 0);
+            ball.rotation.set(0, 0, 0);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Initialiser la scène
+        init();
+    </script>
+</body>
+</html>
