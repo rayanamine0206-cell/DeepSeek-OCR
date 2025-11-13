@@ -1,0 +1,111 @@
+:root {
+  color-scheme: dark;
+  font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --fg: #f5f5f7;
+  --muted: #b6b6c6;
+  --accent: #00b4ff;
+  --accent-2: #4fff8f;
+  --bg: radial-gradient(circle at top, #04111f 0%, #02080f 55%, #000000 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#app {
+  position: relative;
+  width: min(1200px, 95vw);
+  height: min(700px, 90vh);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#scene {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+}
+
+.overlay {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(600px, 90%);
+  text-align: center;
+  background: rgba(2, 8, 15, 0.82);
+  border-radius: 20px;
+  padding: 18px 24px;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 180, 255, 0.25);
+}
+
+.overlay h1 {
+  margin: 0 0 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: clamp(1.4rem, 2vw, 1.8rem);
+}
+
+.overlay p {
+  margin: 0 0 18px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.controls {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.controls button {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, rgba(0, 180, 255, 0.9), rgba(79, 255, 143, 0.8));
+  color: #001219;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.controls button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 180, 255, 0.35);
+}
+
+.controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  #app {
+    height: 85vh;
+  }
+
+  .overlay {
+    bottom: 16px;
+    padding: 16px;
+  }
+
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
